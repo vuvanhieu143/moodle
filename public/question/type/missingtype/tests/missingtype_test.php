@@ -189,4 +189,17 @@ final class missingtype_test extends \question_testcase {
 
     }
 
+    /**
+     * Verify that qtype_missingtype_question is compatible with every installed question behaviour.
+     */
+    public function test_compatible_with_all_behaviours(): void {
+        $question = question_bank::get_qtype('missingtype')->make_deleted_instance(1, 1);
+        $qa = new testable_question_attempt($question, 0);
+
+        foreach (array_keys(\core_component::get_plugin_list('qbehaviour')) as $behaviourname) {
+            $behaviour = \question_engine::make_behaviour($behaviourname, $qa, 'deferredfeedback');
+            $this->assertInstanceOf('qbehaviour_' . $behaviourname, $behaviour);
+            $this->assertTrue($behaviour->is_compatible_question($question));
+        }
+    }
 }
