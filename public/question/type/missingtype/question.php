@@ -32,15 +32,15 @@ require_once($CFG->dirroot . '/question/type/questionbase.php');
  * This question definition class is used when the actual question type of this
  * question cannot be found.
  *
- * Why does this this class implement question_automatically_gradable? I am not
- * sure at the moment. Perhaps it is important for it to work with as many
- * behaviours as possible.
+ * It extends {@see question_graded_automatically_with_countback} so that it is
+ * compatible with all core question behaviours (including manualgraded and
+ * interactivecountback) when loading attempts that reference deleted or
+ * uninstalled questions.
  *
  * @copyright  2009 The Open University
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class qtype_missingtype_question extends question_definition
-        implements question_automatically_gradable {
+class qtype_missingtype_question extends question_graded_automatically_with_countback {
     public function get_expected_data() {
         return array();
     }
@@ -87,6 +87,12 @@ class qtype_missingtype_question extends question_definition
     }
 
     public function grade_response(array $response) {
+        throw new coding_exception('This question is of a type that is not installed ' .
+                'on your system. No processing is possible.');
+    }
+
+    #[\Override]
+    public function compute_final_grade($responses, $totaltries) {
         throw new coding_exception('This question is of a type that is not installed ' .
                 'on your system. No processing is possible.');
     }
