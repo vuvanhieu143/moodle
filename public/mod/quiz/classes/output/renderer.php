@@ -592,7 +592,16 @@ class renderer extends plugin_renderer_base {
         }
 
         $navmethod = $attemptobj->get_quiz()->navmethod;
-        $output .= $this->attempt_navigation_buttons($page, $attemptobj->is_last_page($page), $navmethod);
+        $usesummarypage = !empty($attemptobj->get_quiz()->usesummarypage);
+        $output .= $this->attempt_navigation_buttons(
+            $page,
+            $attemptobj->is_last_page($page),
+            $navmethod,
+            $usesummarypage,
+        );
+        if (!$usesummarypage) {
+            $this->init_submission_confirmation($attemptobj, true);
+        }
 
         // Some hidden fields to track what is going on.
         $output .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'attempt',
@@ -629,9 +638,10 @@ class renderer extends plugin_renderer_base {
      * @param int $page the page number. Starts at 0 for the first page.
      * @param bool $lastpage is this the last page in the quiz?
      * @param string $navmethod Optional quiz attribute, 'free' (default) or 'sequential'
+     * @param bool $usesummarypage Whether to show the summary page before submission
      * @return string HTML fragment.
      */
-    protected function attempt_navigation_buttons($page, $lastpage, $navmethod = 'free') {
+    protected function attempt_navigation_buttons($page, $lastpage, $navmethod = 'free', $usesummarypage = true) {
         $output = '';
 
         $output .= html_writer::start_tag('div', ['class' => 'submitbtns']);
@@ -641,13 +651,19 @@ class renderer extends plugin_renderer_base {
                     'id' => 'mod_quiz-prev-nav']);
             $this->page->requires->js_call_amd('core_form/submit', 'init', ['mod_quiz-prev-nav']);
         }
-        if ($lastpage) {
-            $nextlabel = get_string('endtest', 'quiz');
-        } else {
-            $nextlabel = get_string('navigatenext', 'quiz');
+        $nextlabel = $lastpage ? 'endtest' : 'navigatenext';
+        $attributes = [
+            'type' => 'submit',
+            'name' => 'next',
+            'class' => 'mod_quiz-next-nav btn btn-primary',
+            'id' => 'mod_quiz-next-nav',
+        ];
+        if ($lastpage && !$usesummarypage) {
+            $nextlabel = 'submitallandfinish';
+            $attributes['data-action'] = 'submit-attempt';
         }
-        $output .= html_writer::empty_tag('input', ['type' => 'submit', 'name' => 'next',
-                'value' => $nextlabel, 'class' => 'mod_quiz-next-nav btn btn-primary', 'id' => 'mod_quiz-next-nav']);
+        $attributes['value'] = get_string($nextlabel, 'quiz');
+        $output .= html_writer::empty_tag('input', $attributes);
         $output .= html_writer::end_tag('div');
         $this->page->requires->js_call_amd('core_form/submit', 'init', ['mod_quiz-next-nav']);
 
@@ -744,11 +760,29 @@ class renderer extends plugin_renderer_base {
         $output .= $this->header();
         $output .= $this->during_attempt_tertiary_nav($attemptobj->view_url());
         $output .= $this->heading(format_string($attemptobj->get_quiz_name()));
-        $output .= $this->heading(get_string('summaryofattempt', 'quiz'), 3);
-        $output .= $this->summary_table($attemptobj, $displayoptions);
+        $usesummarypage = !empty($attemptobj->get_quiz()->usesummarypage);
+        $heading = $usesummarypage ? 'summaryofattempt' : 'summarypagesubmitheading';
+        $output .= $this->heading(get_string($heading, 'quiz'), 3);
+        if ($usesummarypage) {
+            $output .= $this->summary_page_text($attemptobj);
+            $output .= $this->summary_table($attemptobj, $displayoptions);
+        }
         $output .= $this->summary_page_controls($attemptobj);
         $output .= $this->footer();
         return $output;
+    }
+
+    /**
+     * Format the additional content for the summary page.
+     *
+     * @param quiz_attempt $attemptobj The quiz attempt.
+     * @return string Formatted summary content.
+     */
+    protected function summary_page_text(quiz_attempt $attemptobj): string {
+        return \quiz_format_summary_text(
+            $attemptobj->get_quiz(),
+            \context_module::instance($attemptobj->get_cmid()),
+        );
     }
 
     /**
@@ -863,12 +897,7 @@ class renderer extends plugin_renderer_base {
         $button->class = 'btn-finishattempt';
         $button->formid = 'frm-finishattempt';
         if ($attemptobj->get_state() == quiz_attempt::IN_PROGRESS) {
-            $totalunanswered = 0;
-            if ($attemptobj->get_quiz()->navmethod == 'free') {
-                // Only count the unanswered question if the navigation method is set to free.
-                $totalunanswered = $attemptobj->get_number_of_unanswered_questions();
-            }
-            $this->page->requires->js_call_amd('mod_quiz/submission_confirmation', 'init', [$totalunanswered]);
+            $this->init_submission_confirmation($attemptobj);
         }
         $button->type = \single_button::BUTTON_PRIMARY;
 
@@ -888,6 +917,25 @@ class renderer extends plugin_renderer_base {
                         $this->render($button), 'controls'), 'submitbtns mdl-align');
 
         return $output;
+    }
+
+    /**
+     * Initialise the submission confirmation dialogue script for an attempt.
+     *
+     * @param quiz_attempt $attemptobj The quiz attempt.
+     * @param bool $savebeforeconfirm Whether direct submit actions should autosave current page answers first.
+     */
+    protected function init_submission_confirmation(quiz_attempt $attemptobj, bool $savebeforeconfirm = false): void {
+        $totalunanswered = 0;
+        $isfreenav = $attemptobj->get_quiz()->navmethod == 'free';
+        if ($isfreenav) {
+            // Only count the unanswered questions if the navigation method is set to free.
+            $totalunanswered = $attemptobj->get_number_of_unanswered_questions();
+        }
+        $this->page->requires->js_call_amd('mod_quiz/submission_confirmation', 'init', [
+            $totalunanswered,
+            $savebeforeconfirm && $isfreenav,
+        ]);
     }
 
     /*

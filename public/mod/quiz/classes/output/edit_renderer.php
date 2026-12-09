@@ -114,6 +114,8 @@ class edit_renderer extends \plugin_renderer_base {
         }
 
         $output .= $this->end_section_list();
+        $output .= $this->summary_page_settings($quizobj->get_quiz(), $quizobj->get_cm()->id, $pageurl);
+        $this->page->requires->js_call_amd('mod_quiz/summary_settings', 'init');
 
         // Initialise the JavaScript.
         $this->initialise_editing_javascript($structure, $contexts, $pagevars, $pageurl);
@@ -143,6 +145,30 @@ class edit_renderer extends \plugin_renderer_base {
         }
 
         return $output;
+    }
+
+    /**
+     * Render the summary page settings panel.
+     *
+     * @param \stdClass $quiz Quiz record.
+     * @param int $cmid Course module ID.
+     * @param \moodle_url $pageurl Quiz editing page URL.
+     * @return string
+     */
+    protected function summary_page_settings(\stdClass $quiz, int $cmid, \moodle_url $pageurl): string {
+        $enabled = !empty($quiz->usesummarypage);
+        $content = $enabled ? \quiz_format_summary_text($quiz, \context_module::instance($cmid)) : '';
+        $hascontent = $enabled && !html_is_blank($content);
+        return $this->render_from_template('mod_quiz/summary_page_settings', [
+            'enabled' => $enabled,
+            'hascontent' => $hascontent,
+            'content' => $hascontent ? $content : '',
+            'helpicon' => $this->help_icon('summarypage', 'quiz'),
+            'cmid' => $cmid,
+            'actionurl' => $pageurl->out(false),
+            'sesskey' => sesskey(),
+            'togglevalue' => (int)!$enabled,
+        ]);
     }
 
     /**

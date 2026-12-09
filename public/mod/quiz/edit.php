@@ -83,6 +83,18 @@ foreach ($params as $key => $value) {
 
 $afteractionurl = new moodle_url($thispageurl);
 
+if (data_submitted() && optional_param('changesummarypage', false, PARAM_BOOL)) {
+    require_sesskey();
+    $usesummarypage = optional_param('usesummarypage', false, PARAM_BOOL);
+    $DB->update_record('quiz', (object)[
+        'id' => $quiz->id,
+        'usesummarypage' => (int)$usesummarypage,
+        'timemodified' => time(),
+    ]);
+    $afteractionurl->set_anchor('quiz-summary-page-settings');
+    redirect($afteractionurl);
+}
+
 if (optional_param('repaginate', false, PARAM_BOOL) && confirm_sesskey()) {
     // Re-paginate the quiz.
     $structure->check_can_be_edited();

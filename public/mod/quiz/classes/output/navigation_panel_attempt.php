@@ -43,6 +43,12 @@ class navigation_panel_attempt extends navigation_panel_base {
                 ['id' => 'quiznojswarning']);
     }
 
+    /**
+     * Render the end bits of the navigation panel.
+     *
+     * @param renderer $output The quiz renderer.
+     * @return string HTML to output.
+     */
     public function render_end_bits(renderer $output) {
         if ($this->page == -1) {
             // Don't link from the summary page to itself.
@@ -53,8 +59,16 @@ class navigation_panel_attempt extends navigation_panel_base {
         // to known when their answers have been auto-saved.
         $html = html_writer::div(get_string('lastautosave', 'quiz', '-'), 'autosave_info', ['hidden' => 'hidden']);
 
-        $html .= html_writer::link($this->attemptobj->summary_url(),
-                get_string('endtest', 'quiz'), ['class' => 'endtestlink aalink']) .
+        $usesummarypage = !empty($this->attemptobj->get_quiz()->usesummarypage);
+        $finishlabel = $usesummarypage ? get_string('endtest', 'quiz') : get_string('submitallandfinish', 'quiz');
+        $attributes = ['class' => 'endtestlink aalink'];
+        $summaryurl = $this->attemptobj->summary_url();
+        if (!$usesummarypage) {
+            $attributes['data-action'] = 'submit-attempt';
+            $summaryurl->param('submit', 1);
+        }
+
+        $html .= html_writer::link($summaryurl, $finishlabel, $attributes) .
                 $this->render_restart_preview_link($output);
 
         return $html;

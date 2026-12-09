@@ -58,7 +58,7 @@ class restore_quiz_activity_task extends restore_activity_task {
     public static function define_decode_contents() {
         $contents = [];
 
-        $contents[] = new restore_decode_content('quiz', ['intro'], 'quiz');
+        $contents[] = new restore_decode_content('quiz', ['intro', 'summarytext'], 'quiz');
         $contents[] = new restore_decode_content('quiz_feedback',
                 ['feedbacktext'], 'quiz_feedback');
 

@@ -1939,6 +1939,51 @@ function quiz_extend_settings_navigation(settings_navigation $settings, navigati
 }
 
 /**
+ * Format the additional content for the quiz summary page.
+ *
+ * @param stdClass $quiz Quiz record.
+ * @param context_module $context Quiz module context.
+ * @return string Formatted summary content, or an empty string if none is saved.
+ */
+function quiz_format_summary_text(stdClass $quiz, context_module $context): string {
+    if (empty($quiz->summarytext)) {
+        return '';
+    }
+
+    $summarytext = file_rewrite_pluginfile_urls(
+        $quiz->summarytext,
+        'pluginfile.php',
+        $context->id,
+        'mod_quiz',
+        'summarytext',
+        0,
+    );
+    return format_text($summarytext, $quiz->summarytextformat ?? FORMAT_HTML, [
+        'context' => $context,
+        'noclean' => false,
+    ]);
+}
+
+/**
+ * Create the plain-text excerpt shown in the quiz summary page settings panel.
+ *
+ * @param string $text The saved summary text.
+ * @param int $format The format of the saved text.
+ * @return string
+ */
+function quiz_summary_text_preview(string $text, int $format): string {
+    $preview = trim(content_to_text($text, $format));
+    if ($preview === '') {
+        return get_string('summarypageempty', 'quiz');
+    }
+
+    if (\core_text::strlen($preview) > 120) {
+        return rtrim(\core_text::substr($preview, 0, 117)) . '...';
+    }
+    return $preview;
+}
+
+/**
  * Serves the quiz files.
  *
  * @package  mod_quiz
@@ -1965,24 +2010,33 @@ function quiz_pluginfile($course, $cm, $context, $filearea, $args, $forcedownloa
         return false;
     }
 
-    // The 'intro' area is served by pluginfile.php.
-    $fileareas = ['feedback'];
-    if (!in_array($filearea, $fileareas)) {
-        return false;
-    }
-
-    $feedbackid = (int)array_shift($args);
-    if (!$feedback = $DB->get_record('quiz_feedback', ['id' => $feedbackid])) {
+    if ($filearea === 'summarytext') {
+        $itemid = (int)array_shift($args);
+        if ($itemid !== 0 || (!$quiz->usesummarypage && !has_capability('mod/quiz:manage', $context))) {
+            return false;
+        }
+        if (!has_any_capability(['mod/quiz:manage', 'mod/quiz:attempt', 'mod/quiz:preview'], $context)) {
+            return false;
+        }
+    } else if ($filearea === 'feedback') {
+        $itemid = (int)array_shift($args);
+        if (!$DB->get_record('quiz_feedback', ['id' => $itemid])) {
+            return false;
+        }
+        $forcedownload = true;
+    } else {
+        // The 'intro' area is served by pluginfile.php.
         return false;
     }
 
     $fs = get_file_storage();
     $relativepath = implode('/', $args);
-    $fullpath = "/$context->id/mod_quiz/$filearea/$feedbackid/$relativepath";
-    if (!$file = $fs->get_file_by_hash(sha1($fullpath)) or $file->is_directory()) {
+    $fullpath = "/$context->id/mod_quiz/$filearea/$itemid/$relativepath";
+    $file = $fs->get_file_by_hash(sha1($fullpath));
+    if (!$file || $file->is_directory()) {
         return false;
     }
-    send_stored_file($file, 0, 0, true, $options);
+    send_stored_file($file, 0, 0, $forcedownload, $options);
 }
 
 /**

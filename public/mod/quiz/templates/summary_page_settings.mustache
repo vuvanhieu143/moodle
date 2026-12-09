@@ -1,0 +1,62 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_quiz/summary_page_settings
+
+    Summary of attempt settings on the quiz questions page.
+
+    Example context (json):
+    {
+        "enabled": true,
+        "hascontent": true,
+        "content": "<p>Review your answers before submitting.</p>",
+        "helpicon": "",
+        "cmid": 123,
+        "actionurl": "/mod/quiz/edit.php?cmid=123",
+        "sesskey": "example",
+        "togglevalue": 0
+    }
+}}
+<div id="quiz-summary-page-settings" class="my-3 p-3 quiz-summary-page-settings{{^enabled}} quiz-summary-page-disabled{{/enabled}}">
+    <div class="d-flex align-items-center gap-1">
+        <h3 class="h4 mb-0 quiz-summary-page-heading">
+            {{#str}}summaryofattempt, quiz{{/str}}{{^enabled}} <span class="fs-6 fw-normal text-muted">{{#str}}summarypagenotused, quiz{{/str}}</span>{{/enabled}}
+        </h3>
+        {{{helpicon}}}
+    </div>
+    {{#enabled}}
+        <div class="quiz-summary-page-content d-flex align-items-start justify-content-between gap-2 mt-3 px-3 py-2 border">
+            <div id="quiz-summary-page-preview" class="flex-grow-1{{^hascontent}} text-muted fst-italic{{/hascontent}}">
+                {{#hascontent}}{{{content}}}{{/hascontent}}
+                {{^hascontent}}{{#str}}summarypageempty, quiz{{/str}}{{/hascontent}}
+            </div>
+            <button type="button" class="btn btn-link p-0 flex-shrink-0" data-action="edit-summary-content" data-cmid="{{cmid}}"
+                    aria-label="{{#str}}summarypageeditor, quiz{{/str}}">
+                {{#pix}}i/edit, core, {{#str}}summarypageeditor, quiz{{/str}}{{/pix}}
+            </button>
+        </div>
+    {{/enabled}}
+    <form method="post" action="{{actionurl}}" class="mt-3">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="changesummarypage" value="1">
+        <input type="hidden" name="usesummarypage" value="{{togglevalue}}">
+        <button type="submit" class="btn btn-secondary">
+            {{#enabled}}{{#str}}summarypagedisable, quiz{{/str}}{{/enabled}}
+            {{^enabled}}{{#str}}summarypageenable, quiz{{/str}}{{/enabled}}
+        </button>
+    </form>
+</div>

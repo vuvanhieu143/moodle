@@ -312,13 +312,14 @@ M.mod_quiz.nav.init = function(Y) {
 
             nav_to_page(pageno);
         }, document.body, '.qnbutton');
-    }
 
-    if (Y.one('a.endtestlink')) {
-        Y.on('click', function(e) {
-            e.preventDefault();
-            nav_to_page(-1);
-        }, 'a.endtestlink');
+        var summarylink = 'a.endtestlink:not([data-action="submit-attempt"])';
+        if (Y.one(summarylink)) {
+            Y.on('click', function(e) {
+                e.preventDefault();
+                nav_to_page(-1);
+            }, summarylink);
+        }
     }
 
     // Navigation buttons should be disabled when the files are uploading.

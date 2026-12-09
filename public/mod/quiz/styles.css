@@ -1148,6 +1148,55 @@ table.quizreviewsummary td.cell {
     text-align: right;
 }
 
+#page-mod-quiz-edit .quiz-summary-page-settings {
+    background-color: var(--mds-bg-surface-strong, var(--bs-tertiary-bg));
+    border-radius: var(--mds-border-radius-xl, 0.75rem);
+}
+
+#page-mod-quiz-edit .quiz-summary-page-settings.quiz-summary-page-disabled {
+    background-color: transparent;
+    border: 1px dashed var(--bs-border-color);
+}
+
+#page-mod-quiz-edit .quiz-summary-page-settings .quiz-summary-page-heading {
+    color: var(--bs-gray-700);
+}
+
+#page-mod-quiz-edit .quiz-summary-page-settings .quiz-summary-page-content {
+    background-color: var(--mds-bg-surface-default, var(--bs-body-bg));
+    border-radius: var(--mds-border-radius-md, 0.5rem);
+}
+
+#page-mod-quiz-edit .quiz-summary-page-settings .quiz-summary-page-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+#page-mod-quiz-edit #quiz-summary-page-preview p:last-child {
+    margin-bottom: 0;
+}
+
+.quiz-summary-editor-form .fitem {
+    flex-direction: column;
+    margin-bottom: 0.5rem;
+}
+
+.quiz-summary-editor-form .fitem .col-form-label,
+.quiz-summary-editor-form .fitem .felement {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+}
+
+.quiz-summary-editor-form .fitem .col-form-label {
+    padding-top: 0;
+    margin-bottom: 0.5rem;
+}
+
+.quiz-summary-editor-form .fitem .col-form-label label {
+    font-weight: 600;
+}
+
 @media (max-width: 576px) {
     #page-mod-quiz-edit ul.slots li.section li.activity .mod-indent {
         display: none;

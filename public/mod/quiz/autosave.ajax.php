@@ -71,4 +71,7 @@ $r->status = "OK";
 if ($timeleft !== false) {
     $r->timeleft = $timeleft;
 }
+if (optional_param('includecount', false, PARAM_BOOL) && $attemptobj->get_quiz()->navmethod == 'free') {
+    $r->unanswered = $attemptobj->get_number_of_unanswered_questions();
+}
 echo json_encode($r);

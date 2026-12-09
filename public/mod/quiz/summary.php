@@ -24,6 +24,7 @@
 
 use mod_quiz\output\navigation_panel_attempt;
 use mod_quiz\output\renderer;
+use mod_quiz\quiz_attempt;
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/mod/quiz/locallib.php');
@@ -81,6 +82,13 @@ $attemptobj->handle_if_time_expired(time(), true);
 // If the attempt is already closed, redirect them to the review page.
 if ($attemptobj->is_finished()) {
     redirect($attemptobj->review_url());
+}
+if (
+    empty($attemptobj->get_quiz()->usesummarypage) &&
+    $attemptobj->get_state() == quiz_attempt::IN_PROGRESS &&
+    !optional_param('submit', false, PARAM_BOOL)
+) {
+    redirect($attemptobj->attempt_url(null, $attemptobj->get_currentpage()));
 }
 
 \core\session\manager::keepalive(); // Try to prevent sessions expiring during quiz attempts.

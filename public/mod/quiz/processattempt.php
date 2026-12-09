@@ -60,6 +60,9 @@ if ($next) {
 }
 if ($page == -1) {
     $nexturl = $attemptobj->summary_url();
+    if (!$attemptobj->get_quiz()->usesummarypage) {
+        $nexturl->param('submit', 1);
+    }
 } else {
     $nexturl = $attemptobj->attempt_url(null, $page);
     if ($mdlscrollto !== '') {
